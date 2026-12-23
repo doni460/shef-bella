@@ -151,7 +151,7 @@ const dishesPage = () => `<div class="bar"><input id="q" type="search" value="${
 const backBar = (href, extra = '') => `<div class="bar"><a class="btn text" href="${href}">${icon('back', 'flip')}${t('back')}</a>${extra}</div>`;
 function dishPage(id) {
   const d = state.dishes[id]; if (!d) { location.replace('#/dishes'); return ''; }
-  return `${backBar('#/dishes', `<a class="btn text" href="#/edit/${esc(id)}">${t('edit')}</a>`)}
+  return `${backBar('#/' + origin, `<a class="btn text" href="#/edit/${esc(id)}">${t('edit')}</a>`)}
   <article class="dish ${tint(d.category)}"><div class="hero">${d.photoAt ? `<img class="full" data-photo="${esc(id)}" data-at="${d.photoAt}" alt="${esc(L(d.name))}">` : `${plate(d, 'l')}<span class="tag">${t('drawing')}</span>`}</div>
   <h1>${esc(L(d.name))}</h1><p class="meta">${esc(catName(d.category))}</p>
   <label class="btn ${d.photoAt ? '' : 'main'}">${icon('camera')}${t(d.photoAt ? 'change_photo' : 'add_photo')}<input type="file" accept="image/*" data-photo-for="${esc(id)}"></label>
@@ -191,6 +191,18 @@ const whoPage = () => gate(`<h2>${t('who')}</h2><p>${t('who_sub')}</p><div class
 /* ---------- ניתוב ורינדור ---------- */
 const route = () => { const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent); return p[0] ? p : ['home']; };
 let lastRoute = '';
+// חזרה ממנה מחזירה לאותו מקום ברשימה, ולמסך שממנו נכנסו אליה
+history.scrollRestoration = 'manual';
+const LISTS = ['home', 'dishes'], INNER = ['dish', 'edit', 'new'], scrollAt = {};
+let prev = '', origin = 'dishes', lastDish = '';
+function restoreScroll(r) {
+  if (!LISTS.includes(r) || !INNER.includes(prev)) return scrollTo(0, 0);
+  scrollTo(0, scrollAt[r] || 0);
+  // אם המנה זזה (שם או קטגוריה חדשים), מגיעים אליה במקום החדש
+  if (r !== 'dishes') return;
+  const el = [...view.querySelectorAll('.grid a')].find(a => a.getAttribute('href') === '#/dish/' + lastDish);
+  if (el) { const b = el.getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight - 80) el.scrollIntoView({ block: 'center' }); }
+}
 function render() {
   const app = phase === 'app';
   document.body.className = app ? 'app r-' + route()[0] : 'entry';
@@ -199,13 +211,16 @@ function render() {
     view.innerHTML = phase === 'code' ? codePage() : phase === 'who' ? whoPage() : phase === 'error' ? gate(`<p>${t('load_bad')}</p>`) : gate('');
     return;
   }
-  const [r, id] = route();
+  const [r, id] = route(), moved = lastRoute !== location.hash;
+  if (LISTS.includes(prev)) { scrollAt[prev] = scrollY; if (moved && INNER.includes(r)) origin = prev; }
+  if (r === 'dish') lastDish = id;
   $('#hello').textContent = t('hello', { name: L(me.name) }); $('#ask').textContent = t('friday_q');
   $('#brand').textContent = t('app'); $('#mehead').innerHTML = head(me, 'm'); $('#mehead').setAttribute('aria-label', L(me.name));
   view.innerHTML = r === 'dishes' ? dishesPage() : r === 'dish' ? dishPage(id) : r === 'edit' ? editPage(id) : r === 'new' ? editPage() : r === 'settings' ? settings() : r === 'stats' ? statsPage() : home();
   const sec = { dish: 'dishes', edit: 'dishes', new: 'dishes' }[r] || r;
   nav.innerHTML = ['home', 'dishes', ...(me.admin ? ['stats'] : []), 'settings'].map(n => `<a href="#/${n}" ${n === sec ? 'aria-current="page"' : ''}>${icon(n)}<span>${t('nav_' + n)}</span></a>`).join('');
-  if (lastRoute !== location.hash) { scrollTo(0, 0); lastRoute = location.hash; }
+  if (moved) { restoreScroll(r); lastRoute = location.hash; }
+  prev = r;
   fillPhotos();
 }
 function visit() {
