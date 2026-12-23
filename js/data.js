@@ -34,3 +34,6 @@ export const ART = new Set(SEED_DISHES.map(x => x.id));
 
 // איפוס הסטטיסטיקות: כניסות לפני הרגע הזה לא נספרות. לאיפוס נוסף מעדכנים את המספר.
 export const STATS_FROM = 1798058962258;
+
+// מוצג בהגדרות. בכל עדכון מעלים גם כאן וגם ב-CACHE שבראש sw.js.
+export const VERSION = '0.12';

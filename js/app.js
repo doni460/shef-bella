@@ -1,4 +1,4 @@
-import { USERS, CATEGORIES, ART, STATS_FROM } from './data.js';
+import { USERS, CATEGORIES, ART, STATS_FROM, VERSION } from './data.js';
 import { t, L, list, fmtDate, applyLang, setLang, getLang, LOCALES } from './i18n.js';
 import { plan, isPlan, drawArt } from './art.js';
 import { store, state, subscribe, setErrorHandler } from './store.js';
@@ -174,7 +174,7 @@ const installBox = () => standalone() ? '' : `<section class="panel"><h2>${t('in
 const settings = () => `<section class="panel"><h2>${t('set_user')}</h2><div class="me">${head(me, 'm')}<b>${esc(L(me.name))}</b><button class="btn" data-act="switch">${t('switch_user')}</button></div></section>
   <section class="panel"><h2>${t('my_photo')}</h2><p>${t('my_photo_sub')}</p><label class="btn">${icon('camera')}${t('choose_photo')}<input type="file" accept="image/*" data-profile></label></section>
   ${Object.values(LOCALES).filter(l => l.ready).length > 1 ? `<section class="panel"><h2>${t('lang')}</h2>${chips('lang', getLang(), Object.entries(LOCALES).filter(x => x[1].ready).map(([k, v]) => [k, v.label]))}</section>` : ''}
-  ${installBox()}${store.shared ? '' : `<p class="hint pad">${t('local_only')}</p>`}`;
+  ${installBox()}${store.shared ? '' : `<p class="hint pad">${t('local_only')}</p>`}<p class="hint version">${t('version', { v: VERSION })}</p>`;
 let visits = null;
 function statsPage() {
   if (!me.admin) { location.replace('#/home'); return ''; }

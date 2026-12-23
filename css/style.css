@@ -99,3 +99,4 @@ form{display:grid;gap:14px}form>label{display:grid;gap:5px;font-weight:600}form 
 .fans .head{opacity:.5}
 #turn{display:none}.turned #turn{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;gap:24px;padding:24px max(24px,env(safe-area-inset-left));background:linear-gradient(200deg,var(--rose),var(--peach) 45%,var(--sage));font-size:21px;font-weight:600}
 #turn img{width:120px;flex:none}#turn p{max-width:22ch;text-wrap:balance}
+.version{text-align:center;padding:14px 0 0;margin:0}
