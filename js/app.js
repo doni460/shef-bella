@@ -259,4 +259,12 @@ subscribe(() => { if (phase === 'app' && !['edit', 'new'].includes(route()[0]) &
 
 applyLang(); render();
 store.start().then(r => { if (r === 'code') { phase = 'code'; render(); } else enter(); }).catch(e => { console.error(e); phase = 'error'; render(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  // כשמגיעה גרסה חדשה טוענים אותה מיד, אלא אם מישהו באמצע לכתוב
+  let had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (had && !['edit', 'new'].includes(route()[0])) location.reload();
+    had = true;
+  });
+  navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }));
+}
