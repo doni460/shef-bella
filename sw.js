@@ -1,5 +1,5 @@
 // רשת קודם, ואם אין רשת - מהזיכרון. כך עדכונים מגיעים לבד בפתיחה הבאה.
-const CACHE = 'shef-bella-8';
+const CACHE = 'shef-bella-9';
 const SHELL = ['./', 'css/style.css', 'js/app.js', 'js/art.js', 'js/data.js', 'js/config.js', 'js/store.js', 'js/i18n.js', 'js/i18n/he.js', 'js/i18n/ru.js',
   'vendor/firebase.js', 'manifest.webmanifest', 'icons/logo.svg', 'icons/icon-192.png', 'icons/bella.svg', 'icons/people/bella.svg',
   'fonts/rubik-hebrew-wght-normal.woff2', 'fonts/rubik-latin-wght-normal.woff2',

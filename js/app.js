@@ -214,12 +214,12 @@ function visit() {
   if (Date.now() - (+localStorage.getItem(k) || 0) < 18e5) return;
   localStorage.setItem(k, Date.now()); store.logVisit(me.id); visits = null;
 }
-function enter() { phase = me ? 'app' : 'who'; portraits(); render(); visit(); }
+function enter() { phase = me ? 'app' : 'who'; render(); visit(); }
 
 /* ---------- פעולות ---------- */
 const friday = () => iso(nextFriday());
 const actions = {
-  iam(b) { me = user(b.v); localStorage.setItem('me', me.id); if (route()[0] !== 'portraits') location.hash = '#/home'; enter(); },
+  iam(b) { me = user(b.v); localStorage.setItem('me', me.id); location.hash = '#/home'; enter(); },
   switch() { phase = 'who'; render(); },
   mode(b) { ui.mode = b.v; render(); },
   who(b) { ui.who = b.v; ui.current = null; ui.deck = []; drawMenu(); render(); },
@@ -278,19 +278,7 @@ document.addEventListener('submit', async e => {
     toast(t('saved')); location.replace('#/dish/' + id);
   }
 });
-// זמני: טעינה חד-פעמית של הדיוקנאות למסד הנעול מתוך קובץ מוצפן. המפתח נמצא רק בקישור.
-async function portraits() {
-  const [r, key] = route(); if (r !== 'portraits' || phase !== 'app') return;
-  history.replaceState(null, '', '#/home');
-  try {
-    const b = new Uint8Array(await (await fetch('p.bin')).arrayBuffer());
-    const k = await crypto.subtle.importKey('raw', Uint8Array.from(key.match(/../g), x => parseInt(x, 16)), 'AES-GCM', false, ['decrypt']);
-    const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12))));
-    for (const u of USERS) if (o[u.id]) store.setProfile(u.id, o[u.id]);
-    toast(t('photo_saved'));
-  } catch (e) { console.error(e); toast(t('photo_bad')); }
-}
-addEventListener('hashchange', () => { portraits(); render(); });
+addEventListener('hashchange', render);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (phase === 'app' && route()[0] === 'settings') render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) visit(); });
 // לא לדרוס טופס פתוח כשמגיע עדכון מטלפון אחר
