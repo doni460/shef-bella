@@ -1,5 +1,5 @@
 // רשת קודם, ואם אין רשת - מהזיכרון. כך עדכונים מגיעים לבד בפתיחה הבאה.
-const CACHE = 'shef-bella-3';
+const CACHE = 'shef-bella-4';
 const SHELL = ['./', 'css/style.css', 'js/app.js', 'js/data.js', 'js/config.js', 'js/store.js', 'js/i18n.js', 'js/i18n/he.js', 'js/i18n/ru.js',
   'vendor/firebase.js', 'manifest.webmanifest', 'icons/logo.svg', 'icons/icon-192.png', 'icons/bella.svg',
   'fonts/rubik-hebrew-wght-normal.woff2', 'fonts/rubik-latin-wght-normal.woff2',
@@ -9,7 +9,7 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promi
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  const key = e.request.mode === 'navigate' ? './' : e.request;
+  const key = e.request.mode === 'navigate' && /\/(index\.html)?$/.test(u.pathname) ? './' : e.request;
   const cached = () => caches.match(key, { ignoreSearch: true });
   const net = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(key, c)); } return r; });
   e.waitUntil(net.catch(() => {}));
