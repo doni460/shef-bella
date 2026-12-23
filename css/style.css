@@ -87,3 +87,13 @@ form{display:grid;gap:14px}form>label{display:grid;gap:5px;font-weight:600}form 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .t-salad{--tint:var(--mint)}.t-starter{--tint:var(--sky)}.t-main{--tint:var(--lilac)}.t-side{--tint:var(--butter)}.t-dessert{--tint:var(--rose)}
 .entry{background:linear-gradient(200deg,var(--rose),var(--peach) 45%,var(--sage)) fixed}
+.t-custom0{--tint:var(--sky)}.t-custom1{--tint:#F3E3EE}.t-custom2{--tint:#E9EBCF}
+.chip.add{border-style:dashed;border-color:var(--cherry);color:var(--cherry);gap:4px;box-shadow:none}.chip.add .ic{width:20px;height:20px}
+.newcat{display:none;gap:5px;font-weight:600;margin-top:8px}fieldset:has(.add :checked) .newcat{display:grid}fieldset:not(:has(.add :checked)) .caterr{display:none}
+.chip.add:has(:checked){color:#fff;border-style:solid}
+.plate .art{position:absolute;inset:0}
+[dir=rtl] :is(input,textarea):placeholder-shown{direction:rtl}
+.artbox{display:flex;align-items:center;gap:16px;margin-top:8px}.artbox .plate{width:138px}.artbox .hint{margin-bottom:10px}
+.fans.pick label{position:relative;display:grid;justify-items:center;gap:4px;padding:6px 0;font-size:15px;color:var(--soft);cursor:pointer}.fans.pick input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.fans.pick label:has(:checked){color:var(--ink);font-weight:600}.fans.pick label:has(:checked) .head{filter:none;opacity:1;outline:3px solid var(--gold)}.fans.pick label:has(:focus-visible) .head{outline:3px solid var(--leaf)}
+.fans .head{opacity:.5}

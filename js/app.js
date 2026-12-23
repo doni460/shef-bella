@@ -1,5 +1,6 @@
 import { USERS, CATEGORIES, ART } from './data.js';
 import { t, L, list, fmtDate, applyLang, setLang, getLang, LOCALES } from './i18n.js';
+import { plan, isPlan, drawArt } from './art.js';
 import { store, state, subscribe, setErrorHandler } from './store.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -17,6 +18,11 @@ function nextFriday() { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const dishes = () => Object.values(state.dishes).sort((a, b) => L(a.name).localeCompare(L(b.name), getLang()));
+// קטגוריות שהמשפחה הוסיפה נשמרות על המנה עצמה: { category: 'c-xyz', categoryName: { he: 'מרק' } }
+function customCats() { const o = {}; for (const d of Object.values(state.dishes)) if (d.categoryName && !CATEGORIES.includes(d.category)) o[d.category] ??= d.categoryName; return o; }
+const cats = () => { const c = Object.keys(customCats()).sort(); return [...CATEGORIES.slice(0, -1), ...c, CATEGORIES.at(-1)]; };
+const catName = (c, plural) => CATEGORIES.includes(c) ? t((plural ? 'cats_' : 'cat_') + c) : L(customCats()[c]);
+const tint = c => CATEGORIES.includes(c) ? 't-' + c : 't-custom' + Object.keys(customCats()).sort().indexOf(c) % 3;
 const likes = d => USERS.filter(u => (d.likes || []).includes(u.id));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let toastTimer;
@@ -34,16 +40,18 @@ const I = {
 const icon = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 
 const head = (u, c = '') => {
-  const ph = state.profiles[u.id]?.photo;
+  // הדיוקנאות נשמרים במסד הנעול ולא בקוד הציבורי
+  const ph = state.profiles[u.id]?.photo || (u.id === 'bella' ? 'icons/people/bella.svg' : '');
   return `<span class="head ${c}" style="--c:${u.color}" title="${esc(L(u.name))}">${ph ? `<img src="${esc(ph)}" alt="${esc(L(u.name))}">` : esc(L(u.name))}</span>`;
 };
 
 /* תמונות נטענות רק כשצריך, ונשמרות בזיכרון */
 const photoCache = new Map();
-const artSrc = d => `img/dishes/${ART.has(d.art) ? d.art : 'generic'}.svg`;
+const artOf = d => isPlan(d.art) ? d.art : plan(L(d.name), d.category, L(d.categoryName));
+const artHTML = a => `<img src="img/dishes/plate.svg" alt=""><img class="art" src="${drawArt(a)}" alt="">`;
 const plate = (d, c = '') => d.photoAt
   ? `<span class="plate real ${c}"><img src="img/dishes/plate.svg" alt=""><img class="food" data-photo="${esc(d.id)}" data-at="${d.photoAt}" alt="${esc(L(d.name))}"></span>`
-  : `<span class="plate ${c}"><img src="${artSrc(d)}" alt=""></span>`;
+  : `<span class="plate ${c}">${ART.has(d.art) ? `<img src="img/dishes/${d.art}.svg" alt="">` : artHTML(artOf(d))}</span>`;
 function fillPhotos() {
   document.querySelectorAll('img[data-photo]:not([src])').forEach(async img => {
     const k = img.dataset.photo + ':' + img.dataset.at;
@@ -81,11 +89,11 @@ function pickFor(cat, not) {
   if (a.length > 1) a = a.filter(d => d.id !== not);
   return shuffle(a)[0]?.id || null;
 }
-function drawMenu() { CATEGORIES.forEach(c => { ui.menu[c] = pickFor(c, ui.menu[c]); }); }
+function drawMenu() { cats().forEach(c => { ui.menu[c] = pickFor(c, ui.menu[c]); }); }
 
 /* ---------- מסכים ---------- */
 const chips = (act, val, opts) => `<div class="chips" role="group">${opts.map(([v, label, h]) => `<button class="chip" data-act="${act}" data-v="${v}" aria-pressed="${v === val}">${h || ''}<span>${esc(label)}</span></button>`).join('')}</div>`;
-const catOpts = pl => [['', t('all')], ...CATEGORIES.filter(c => dishes().some(d => d.category === c)).map(c => [c, t((pl ? 'cats_' : 'cat_') + c)])];
+const catOpts = pl => [['', t('all')], ...cats().filter(c => dishes().some(d => d.category === c)).map(c => [c, catName(c, pl)])];
 const whoOpts = () => [['', t('all')], ...USERS.map(u => [u.id, L(u.name)])];
 const likedText = d => { const n = likes(d).map(u => L(u.name)); return !n.length ? t('liked_none') : t(n.length > 1 ? 'liked_by' : 'liked_by_one', { names: list(n) }); };
 
@@ -109,21 +117,21 @@ function stageOne() {
   if (!d) return `<div class="empty"><p>${t('none_match')}</p><button class="btn" data-act="clear">${t('clear')}</button></div>`;
   const on = (state.menus[iso(nextFriday())]?.items || []).includes(d.id);
   const h = likes(d);
-  return `<div class="stage t-${d.category}"><a class="seat" href="#/dish/${esc(d.id)}">${plate(d, 'l')}
+  return `<div class="stage ${tint(d.category)}"><a class="seat" href="#/dish/${esc(d.id)}">${plate(d, 'l')}
     ${h.map((u, i) => { const a = (-90 + (i - (h.length - 1) / 2) * 34) * Math.PI / 180; return `<span class="pop" style="left:${(50 + 47 * Math.cos(a)).toFixed(2)}%;top:${(50 + 47 * Math.sin(a)).toFixed(2)}%;--i:${i}">${head(u, 'm')}</span>`; }).join('')}</a>
-    <h2 class="dishname">${esc(L(d.name))}</h2><p class="meta">${esc(t('cat_' + d.category))}. ${esc(likedText(d))}</p>
+    <h2 class="dishname">${esc(L(d.name))}</h2><p class="meta">${esc(catName(d.category))}. ${esc(likedText(d))}</p>
     <div class="row center">${on ? `<span class="btn done">${icon('check')}${t('on_menu')}</span>` : `<button class="btn main" data-act="cook" data-id="${esc(d.id)}">${t('cook_it')}</button>`}
     <button class="btn" data-act="another">${t('another')}</button></div></div>`;
 }
 function stageMenu() {
-  if (!CATEGORIES.some(c => state.dishes[ui.menu[c]])) drawMenu();
-  const rows = CATEGORIES.map(c => [c, state.dishes[ui.menu[c]]]).filter(x => x[1]);
-  return `<ul class="courses">${rows.map(([c, d]) => `<li class="t-${c}"><a href="#/dish/${esc(d.id)}">${plate(d, 's')}<span><small>${t('cat_' + c)}</small><b>${esc(L(d.name))}</b><span class="heads">${likes(d).map(u => head(u, 'xs')).join('')}</span></span></a>
-    <button class="round" data-act="swap" data-c="${c}" aria-label="${esc(t('swap', { name: L(d.name) }))}">${icon('swap')}</button></li>`).join('')}</ul>
+  if (!cats().some(c => state.dishes[ui.menu[c]])) drawMenu();
+  const rows = cats().map(c => [c, state.dishes[ui.menu[c]]]).filter(x => x[1]);
+  return `<ul class="courses">${rows.map(([c, d]) => `<li class="${tint(c)}"><a href="#/dish/${esc(d.id)}">${plate(d, 's')}<span><small>${esc(catName(c))}</small><b>${esc(L(d.name))}</b><span class="heads">${likes(d).map(u => head(u, 'xs')).join('')}</span></span></a>
+    <button class="round" data-act="swap" data-c="${esc(c)}" aria-label="${esc(t('swap', { name: L(d.name) }))}">${icon('swap')}</button></li>`).join('')}</ul>
     <div class="row center"><button class="btn main" data-act="cookmenu">${t('cook_menu')}</button><button class="btn" data-act="newmenu">${t('new_menu')}</button></div>`;
 }
 function home() {
-  const fri = nextFriday(), items = (state.menus[iso(fri)]?.items || []).map(i => state.dishes[i]).filter(Boolean).sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category));
+  const fri = nextFriday(), items = (state.menus[iso(fri)]?.items || []).map(i => state.dishes[i]).filter(Boolean).sort((a, b) => cats().indexOf(a.category) - cats().indexOf(b.category));
   return `${reminder()}
   <div class="seg" role="group">${['one', 'menu'].map(m => `<button data-act="mode" data-v="${m}" aria-pressed="${ui.mode === m}">${t('mode_' + m)}</button>`).join('')}</div>
   ${ui.mode === 'one' ? stageOne() : stageMenu()}
@@ -136,7 +144,7 @@ function gridHTML() {
   const q = ui.q.trim().toLowerCase();
   const a = dishes().filter(d => (!ui.listCat || d.category === ui.listCat) && (!ui.listWho || d.likes?.includes(ui.listWho)) && (!q || L(d.name).toLowerCase().includes(q)));
   if (!a.length) return `<p class="empty">${t('no_results')}</p>`;
-  return CATEGORIES.map(c => [c, a.filter(d => d.category === c)]).filter(x => x[1].length).map(([c, ds]) => `<h2 class="cat">${t('cats_' + c)}</h2><ul class="grid t-${c}">${ds.map(d => `<li><a href="#/dish/${esc(d.id)}">${plate(d, 'g')}<span class="heads">${likes(d).map(u => head(u, 'xs')).join('')}</span><b>${esc(L(d.name))}</b></a></li>`).join('')}</ul>`).join('');
+  return cats().map(c => [c, a.filter(d => d.category === c)]).filter(x => x[1].length).map(([c, ds]) => `<h2 class="cat">${esc(catName(c, true))}</h2><ul class="grid ${tint(c)}">${ds.map(d => `<li><a href="#/dish/${esc(d.id)}">${plate(d, 'g')}<span class="heads">${likes(d).map(u => head(u, 'xs')).join('')}</span><b>${esc(L(d.name))}</b></a></li>`).join('')}</ul>`).join('');
 }
 const dishesPage = () => `<div class="bar"><input id="q" type="search" value="${esc(ui.q)}" placeholder="${t('search')}" aria-label="${t('search')}"><a class="btn main" href="#/new">${icon('plus')}${t('add_dish')}</a></div>
   ${chips('lcat', ui.listCat, catOpts(true))}${chips('lwho', ui.listWho, whoOpts())}<div id="grid">${gridHTML()}</div>`;
@@ -144,8 +152,8 @@ const backBar = (href, extra = '') => `<div class="bar"><a class="btn text" href
 function dishPage(id) {
   const d = state.dishes[id]; if (!d) { location.replace('#/dishes'); return ''; }
   return `${backBar('#/dishes', `<a class="btn text" href="#/edit/${esc(id)}">${t('edit')}</a>`)}
-  <article class="dish t-${d.category}"><div class="hero">${d.photoAt ? `<img class="full" data-photo="${esc(id)}" data-at="${d.photoAt}" alt="${esc(L(d.name))}">` : `${plate(d, 'l')}<span class="tag">${t('drawing')}</span>`}</div>
-  <h1>${esc(L(d.name))}</h1><p class="meta">${t('cat_' + d.category)}</p>
+  <article class="dish ${tint(d.category)}"><div class="hero">${d.photoAt ? `<img class="full" data-photo="${esc(id)}" data-at="${d.photoAt}" alt="${esc(L(d.name))}">` : `${plate(d, 'l')}<span class="tag">${t('drawing')}</span>`}</div>
+  <h1>${esc(L(d.name))}</h1><p class="meta">${esc(catName(d.category))}</p>
   <label class="btn ${d.photoAt ? '' : 'main'}">${icon('camera')}${t(d.photoAt ? 'change_photo' : 'add_photo')}<input type="file" accept="image/*" data-photo-for="${esc(id)}"></label>
   <section><h2>${t('who_likes')}</h2><p class="hint">${t('who_likes_sub')}</p><div class="fans">${USERS.map(u => { const on = d.likes?.includes(u.id); return `<button data-act="like" data-id="${esc(id)}" data-u="${u.id}" aria-pressed="${!!on}">${head(u, 'm')}<span>${esc(L(u.name))}</span></button>`; }).join('')}</div></section>
   <section><h2>${t('notes')}</h2>${d.notes ? `<p class="notes" dir="auto">${esc(d.notes)}</p>` : `<p class="hint">${t('notes_empty')}</p><a class="btn" href="#/edit/${esc(id)}">${t('notes_add')}</a>`}</section></article>`;
@@ -155,7 +163,10 @@ function editPage(id) {
   if (!d) { location.replace('#/dishes'); return ''; }
   return `${backBar(id ? '#/dish/' + esc(id) : '#/dishes')}<form id="edit" data-id="${esc(id || '')}" novalidate>
   <label>${t('f_name')}<input name="name" dir="auto" maxlength="60" value="${esc(L(d.name))}" autocomplete="off"></label><p class="err" role="alert"></p>
-  <fieldset><legend>${t('f_cat')}</legend><div class="chips wrap">${CATEGORIES.map(c => `<label class="chip"><input type="radio" name="category" value="${c}" ${d.category === c ? 'checked' : ''}><span>${t('cat_' + c)}</span></label>`).join('')}</div></fieldset>
+  <fieldset><legend>${t('f_cat')}</legend><div class="chips wrap">${cats().map(c => `<label class="chip"><input type="radio" name="category" value="${esc(c)}" ${d.category === c ? 'checked' : ''}><span>${esc(catName(c))}</span></label>`).join('')}<label class="chip add"><input type="radio" name="category" value="+">${icon('plus')}<span>${t('cat_new')}</span></label></div>
+  <label class="newcat">${t('cat_new_name')}<input name="newcat" dir="auto" maxlength="24" autocomplete="off" placeholder="${t('cat_new_ph')}"></label><p class="err caterr" role="alert"></p></fieldset>
+  ${id ? '' : `<fieldset><legend>${t('who_likes')}</legend><div class="fans pick">${USERS.map(u => `<label><input type="checkbox" name="likes" value="${u.id}">${head(u, 'm')}<span>${esc(L(u.name))}</span></label>`).join('')}</div></fieldset>`}
+  ${id && (ART.has(d.art) || d.photoAt) ? '' : `<fieldset><legend>${t('art')}</legend><div class="artbox"><span class="plate" id="artprev">${artHTML(id ? artOf(d) : plan('', d.category))}</span><div><p class="hint">${t('art_sub')}</p><button type="button" class="btn" data-act="redraw">${icon('swap')}${t('art_more')}</button></div></div></fieldset>`}
   <label>${t('notes')}<textarea name="notes" dir="auto" rows="9" maxlength="8000" placeholder="${t('notes_ph')}">${esc(d.notes)}</textarea></label>
   <button class="btn main">${t('save')}</button>${id ? `<button type="button" class="btn text danger" data-act="del" data-id="${esc(id)}">${t('del')}</button>` : ''}</form>`;
 }
@@ -218,23 +229,33 @@ const actions = {
   cook(b) { store.menuAdd(friday(), [b.id]); toast(t('added', { name: L(state.dishes[b.id].name) })); },
   swap(b) { ui.menu[b.c] = pickFor(b.c, ui.menu[b.c]); render(); },
   newmenu() { drawMenu(); render(); },
-  cookmenu() { store.menuAdd(friday(), CATEGORIES.map(c => ui.menu[c]).filter(i => state.dishes[i])); toast(t('menu_set')); },
+  cookmenu() { store.menuAdd(friday(), cats().map(c => ui.menu[c]).filter(i => state.dishes[i])); toast(t('menu_set')); },
   unmenu(b) { store.menuRemove(friday(), b.id); },
   remind(b) { const s = JSON.parse(localStorage.getItem('remind') || '{}'); s[b.k] = b.v; localStorage.setItem('remind', JSON.stringify(s)); render(); },
+  redraw(b, el) { const f = el.form; f.dataset.variant = (+f.dataset.variant || 0) + 1; preview(f); },
   lcat(b) { ui.listCat = b.v; render(); }, lwho(b) { ui.listWho = b.v; render(); },
   like(b) { store.setLike(b.id, b.u, !state.dishes[b.id].likes?.includes(b.u)); },
   del(b) { const n = L(state.dishes[b.id].name); if (confirm(t('del_q', { name: n }))) { location.hash = '#/dishes'; store.deleteDish(b.id); toast(t('deleted')); } },
   lang(b) { setLang(b.v); render(); },
   async install() { installEvent.prompt(); await installEvent.userChoice; installEvent = null; render(); }
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) actions[b.dataset.act](b.dataset); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) actions[b.dataset.act](b.dataset, b); });
+function formPlan(f) {
+  const c = f.elements.category.value, custom = c === '+' ? f.elements.newcat.value : CATEGORIES.includes(c) ? '' : catName(c);
+  return plan(f.elements.name.value.trim(), c, custom, +f.dataset.variant || 0);
+}
+function preview(f) { const b = $('#artprev', f); if (b) b.innerHTML = artHTML(formPlan(f)); }
+// במנה קיימת הציור לא משתנה מעצמו, רק כשמבקשים
+const live = e => { const f = e.target.form; if (f?.id === 'edit' && !f.dataset.id && ['name', 'newcat', 'category'].includes(e.target.name)) preview(f); };
+document.addEventListener('input', live);
 document.addEventListener('input', e => { if (e.target.id === 'q') { ui.q = e.target.value; $('#grid').innerHTML = gridHTML(); fillPhotos(); } });
 document.addEventListener('change', async e => {
+  if (e.target.value === '+') { e.target.form.elements.newcat.focus(); return; }
   const f = e.target.files?.[0]; if (!f) return;
   toast(t('saving_photo'));
   try {
     if (e.target.dataset.photoFor) await store.setPhoto(e.target.dataset.photoFor, await shrink(f, 1200, 7e5));
-    else store.setProfile(me.id, await shrink(f, 256, 6e4));
+    else store.setProfile(me.id, await shrink(f, 320, 9e4));
     toast(t('photo_saved'));
   } catch (err) { console.error(err); toast(t('photo_bad')); }
 });
@@ -246,8 +267,14 @@ document.addEventListener('submit', async e => {
     if (r === 'ok') enter(); else err.textContent = t(r === 'bad' ? 'code_bad' : 'net_bad');
   } else {
     const name = v.name.trim(); if (!name) { err.textContent = t('name_missing'); f.elements.name.focus(); return; }
+    err.textContent = ''; let category = v.category, categoryName = CATEGORIES.includes(category) ? null : customCats()[category] || null;
+    if (category === '+') {
+      const nc = v.newcat.trim(), same = nc && cats().find(c => [catName(c), catName(c, true)].some(x => x.toLowerCase() === nc.toLowerCase()));
+      if (!nc) { $('.caterr', f).textContent = t('cat_missing'); f.elements.newcat.focus(); return; }
+      category = same || 'c-' + Date.now().toString(36); categoryName = same ? customCats()[same] || null : { [getLang()]: nc };
+    }
     const id = f.dataset.id || 'd' + Date.now().toString(36), old = state.dishes[id];
-    store.saveDish(id, { name: { ...(old?.name || {}), [getLang()]: name }, category: v.category, notes: v.notes.trim(), ...(old ? {} : { likes: [], art: 'generic', photoAt: null }) });
+    store.saveDish(id, { name: { ...(old?.name || {}), [getLang()]: name }, category, categoryName, notes: v.notes.trim(), ...(old ? (f.dataset.variant ? { art: formPlan(f) } : {}) : { likes: new FormData(f).getAll('likes'), art: formPlan(f), photoAt: null }) });
     toast(t('saved')); location.replace('#/dish/' + id);
   }
 });
