@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // טלפון נחשב "במשפחה" רק אחרי שהקליד פעם אחת את הקוד הנכון.
+    function family() {
+      return request.auth != null
+        && exists(/databases/$(db)/documents/members/$(request.auth.uid));
+    }
+    // הקוד עצמו שמור ב-config/family בשדה code. אף אחד לא יכול לקרוא אותו מהאפליקציה.
+    match /config/{d} { allow read, write: if false; }
+
+    match /members/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code', 'at'])
+        && request.resource.data.code is string
+        && request.resource.data.code == get(/databases/$(db)/documents/config/family).data.code;
+    }
+    match /visits/{v}   { allow read, create: if family(); }
+    match /dishes/{d}   { allow read, write: if family(); }
+    match /photos/{d}   { allow read, write: if family(); }
+    match /menus/{d}    { allow read, write: if family(); }
+    match /profiles/{d} { allow read, write: if family(); }
+    match /meta/{d}     { allow read, create: if family(); }
+  }
+}
