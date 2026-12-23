@@ -1,4 +1,4 @@
-import { USERS, CATEGORIES, ART } from './data.js';
+import { USERS, CATEGORIES, ART, STATS_FROM } from './data.js';
 import { t, L, list, fmtDate, applyLang, setLang, getLang, LOCALES } from './i18n.js';
 import { plan, isPlan, drawArt } from './art.js';
 import { store, state, subscribe, setErrorHandler } from './store.js';
@@ -178,7 +178,7 @@ const settings = () => `<section class="panel"><h2>${t('set_user')}</h2><div cla
 let visits = null;
 function statsPage() {
   if (!me.admin) { location.replace('#/home'); return ''; }
-  if (!visits) { store.getVisits(Date.now() - 30 * DAY).then(v => { visits = v; if (route()[0] === 'stats') render(); }).catch(() => toast(t('load_bad'))); return ''; }
+  if (!visits) { store.getVisits(Math.max(STATS_FROM, Date.now() - 30 * DAY)).then(v => { visits = v; if (route()[0] === 'stats') render(); }).catch(() => toast(t('load_bad'))); return ''; }
   return `<h1 class="ttl">${t('stats_t')}</h1><table class="stats"><thead><tr><th></th><th>${t('stats_last')}</th><th>${t('stats_7')}</th><th>${t('stats_30')}</th></tr></thead><tbody>${USERS.map(u => {
     const v = visits.filter(x => x.user === u.id), last = Math.max(0, ...v.map(x => x.at));
     return `<tr><th scope="row">${head(u, 's')}<span>${esc(L(u.name))}</span></th><td>${last ? esc(fmtDate(last, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })) : t('never')}</td><td>${v.filter(x => x.at > Date.now() - 7 * DAY).length}</td><td>${v.length}</td></tr>`;

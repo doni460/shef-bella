@@ -31,3 +31,6 @@ export const SEED_DISHES = [
   d('creamcake', 'עוגת קרם', 'dessert', ['michelle'])
 ];
 export const ART = new Set(SEED_DISHES.map(x => x.id));
+
+// איפוס הסטטיסטיקות: כניסות לפני הרגע הזה לא נספרות. לאיפוס נוסף מעדכנים את המספר.
+export const STATS_FROM = 1798058962258;
