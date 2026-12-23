@@ -109,7 +109,7 @@ function stageOne() {
   if (!d) return `<div class="empty"><p>${t('none_match')}</p><button class="btn" data-act="clear">${t('clear')}</button></div>`;
   const on = (state.menus[iso(nextFriday())]?.items || []).includes(d.id);
   const h = likes(d);
-  return `<div class="stage"><a class="seat" href="#/dish/${esc(d.id)}">${plate(d, 'l')}
+  return `<div class="stage t-${d.category}"><a class="seat" href="#/dish/${esc(d.id)}">${plate(d, 'l')}
     ${h.map((u, i) => { const a = (-90 + (i - (h.length - 1) / 2) * 34) * Math.PI / 180; return `<span class="pop" style="left:${(50 + 47 * Math.cos(a)).toFixed(2)}%;top:${(50 + 47 * Math.sin(a)).toFixed(2)}%;--i:${i}">${head(u, 'm')}</span>`; }).join('')}</a>
     <h2 class="dishname">${esc(L(d.name))}</h2><p class="meta">${esc(t('cat_' + d.category))}. ${esc(likedText(d))}</p>
     <div class="row center">${on ? `<span class="btn done">${icon('check')}${t('on_menu')}</span>` : `<button class="btn main" data-act="cook" data-id="${esc(d.id)}">${t('cook_it')}</button>`}
@@ -118,7 +118,7 @@ function stageOne() {
 function stageMenu() {
   if (!CATEGORIES.some(c => state.dishes[ui.menu[c]])) drawMenu();
   const rows = CATEGORIES.map(c => [c, state.dishes[ui.menu[c]]]).filter(x => x[1]);
-  return `<ul class="courses">${rows.map(([c, d]) => `<li><a href="#/dish/${esc(d.id)}">${plate(d, 's')}<span><small>${t('cat_' + c)}</small><b>${esc(L(d.name))}</b><span class="heads">${likes(d).map(u => head(u, 'xs')).join('')}</span></span></a>
+  return `<ul class="courses">${rows.map(([c, d]) => `<li class="t-${c}"><a href="#/dish/${esc(d.id)}">${plate(d, 's')}<span><small>${t('cat_' + c)}</small><b>${esc(L(d.name))}</b><span class="heads">${likes(d).map(u => head(u, 'xs')).join('')}</span></span></a>
     <button class="round" data-act="swap" data-c="${c}" aria-label="${esc(t('swap', { name: L(d.name) }))}">${icon('swap')}</button></li>`).join('')}</ul>
     <div class="row center"><button class="btn main" data-act="cookmenu">${t('cook_menu')}</button><button class="btn" data-act="newmenu">${t('new_menu')}</button></div>`;
 }
@@ -136,7 +136,7 @@ function gridHTML() {
   const q = ui.q.trim().toLowerCase();
   const a = dishes().filter(d => (!ui.listCat || d.category === ui.listCat) && (!ui.listWho || d.likes?.includes(ui.listWho)) && (!q || L(d.name).toLowerCase().includes(q)));
   if (!a.length) return `<p class="empty">${t('no_results')}</p>`;
-  return CATEGORIES.map(c => [c, a.filter(d => d.category === c)]).filter(x => x[1].length).map(([c, ds]) => `<h2 class="cat">${t('cats_' + c)}</h2><ul class="grid">${ds.map(d => `<li><a href="#/dish/${esc(d.id)}">${plate(d, 'g')}<span class="heads">${likes(d).map(u => head(u, 'xs')).join('')}</span><b>${esc(L(d.name))}</b></a></li>`).join('')}</ul>`).join('');
+  return CATEGORIES.map(c => [c, a.filter(d => d.category === c)]).filter(x => x[1].length).map(([c, ds]) => `<h2 class="cat">${t('cats_' + c)}</h2><ul class="grid t-${c}">${ds.map(d => `<li><a href="#/dish/${esc(d.id)}">${plate(d, 'g')}<span class="heads">${likes(d).map(u => head(u, 'xs')).join('')}</span><b>${esc(L(d.name))}</b></a></li>`).join('')}</ul>`).join('');
 }
 const dishesPage = () => `<div class="bar"><input id="q" type="search" value="${esc(ui.q)}" placeholder="${t('search')}" aria-label="${t('search')}"><a class="btn main" href="#/new">${icon('plus')}${t('add_dish')}</a></div>
   ${chips('lcat', ui.listCat, catOpts(true))}${chips('lwho', ui.listWho, whoOpts())}<div id="grid">${gridHTML()}</div>`;
@@ -144,7 +144,7 @@ const backBar = (href, extra = '') => `<div class="bar"><a class="btn text" href
 function dishPage(id) {
   const d = state.dishes[id]; if (!d) { location.replace('#/dishes'); return ''; }
   return `${backBar('#/dishes', `<a class="btn text" href="#/edit/${esc(id)}">${t('edit')}</a>`)}
-  <article class="dish"><div class="hero">${d.photoAt ? `<img class="full" data-photo="${esc(id)}" data-at="${d.photoAt}" alt="${esc(L(d.name))}">` : `${plate(d, 'l')}<span class="tag">${t('drawing')}</span>`}</div>
+  <article class="dish t-${d.category}"><div class="hero">${d.photoAt ? `<img class="full" data-photo="${esc(id)}" data-at="${d.photoAt}" alt="${esc(L(d.name))}">` : `${plate(d, 'l')}<span class="tag">${t('drawing')}</span>`}</div>
   <h1>${esc(L(d.name))}</h1><p class="meta">${t('cat_' + d.category)}</p>
   <label class="btn ${d.photoAt ? '' : 'main'}">${icon('camera')}${t(d.photoAt ? 'change_photo' : 'add_photo')}<input type="file" accept="image/*" data-photo-for="${esc(id)}"></label>
   <section><h2>${t('who_likes')}</h2><p class="hint">${t('who_likes_sub')}</p><div class="fans">${USERS.map(u => { const on = d.likes?.includes(u.id); return `<button data-act="like" data-id="${esc(id)}" data-u="${u.id}" aria-pressed="${!!on}">${head(u, 'm')}<span>${esc(L(u.name))}</span></button>`; }).join('')}</div></section>
@@ -189,7 +189,7 @@ function render() {
     return;
   }
   const [r, id] = route();
-  $('#hello').textContent = r === 'home' ? t('friday_q') : '';
+  $('#hello').textContent = t('hello', { name: L(me.name) }); $('#ask').textContent = t('friday_q');
   $('#brand').textContent = t('app'); $('#mehead').innerHTML = head(me, 'm'); $('#mehead').setAttribute('aria-label', L(me.name));
   view.innerHTML = r === 'dishes' ? dishesPage() : r === 'dish' ? dishPage(id) : r === 'edit' ? editPage(id) : r === 'new' ? editPage() : r === 'settings' ? settings() : r === 'stats' ? statsPage() : home();
   const sec = { dish: 'dishes', edit: 'dishes', new: 'dishes' }[r] || r;

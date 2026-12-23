@@ -1,10 +1,10 @@
 // בני המשפחה, קטגוריות, והמנות שנטענות בפעם הראשונה.
 export const USERS = [
-  { id: 'bella',    name: { he: 'בלה',  ru: 'Белла' },  color: '#8E1B3A', cook: true },
-  { id: 'roman',    name: { he: 'רומן', ru: 'Роман' },  color: '#1E4A3B' },
-  { id: 'tomer',    name: { he: 'תומר', ru: 'Томер' },  color: '#23407A' },
-  { id: 'michelle', name: { he: 'מישל', ru: 'Мишель' }, color: '#B5446E' },
-  { id: 'doni',     name: { he: 'דוני', ru: 'Дони' },   color: '#8A5F0F', admin: true }
+  { id: 'bella',    name: { he: 'בלה',  ru: 'Белла' },  color: '#B34A66', cook: true },
+  { id: 'roman',    name: { he: 'רומן', ru: 'Роман' },  color: '#3F7F69' },
+  { id: 'tomer',    name: { he: 'תומר', ru: 'Томер' },  color: '#4F6DB8' },
+  { id: 'michelle', name: { he: 'מישל', ru: 'Мишель' }, color: '#A65A9C' },
+  { id: 'doni',     name: { he: 'דוני', ru: 'Дони' },   color: '#A06A1E', admin: true }
 ];
 
 // הסדר כאן הוא הסדר בתפריט המלא.
