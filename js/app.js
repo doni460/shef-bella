@@ -299,7 +299,24 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) visi
 // לא לדרוס טופס פתוח כשמגיע עדכון מטלפון אחר
 subscribe(() => { if (phase === 'app' && !['edit', 'new'].includes(route()[0]) && document.activeElement?.id !== 'q') render(); });
 
-applyLang(); render();
+/* נעילה לאורך. באנדרואיד המותקן הנעילה אמיתית; אייפון לא מאפשר לאתר לנעול, אז מכסים את המסך.
+   בודקים את כיוון המכשיר ולא את גודל החלון, כדי שפתיחת מקלדת לא תיחשב סיבוב. */
+const sideways = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600 && innerWidth > innerHeight &&
+  (screen.orientation?.type ? screen.orientation.type.startsWith('landscape') : Math.abs(window.orientation || 0) === 90);
+let uprightY = 0, turned = false;
+function checkTurn() {
+  const now = sideways();
+  if (now === turned) return;
+  turned = now; document.documentElement.classList.toggle('turned', now);
+  $('#turn').innerHTML = now ? `<img src="icons/logo.svg" alt=""><p>${t('turn')}</p>` : '';
+  if (!now) { const y = uprightY; requestAnimationFrame(() => setTimeout(() => scrollTo(0, y), 60)); }
+}
+addEventListener('scroll', () => { if (!turned && !sideways()) uprightY = scrollY; }, { passive: true });
+(screen.orientation || window).addEventListener(screen.orientation ? 'change' : 'orientationchange', checkTurn);
+addEventListener('resize', checkTurn);
+try { screen.orientation?.lock?.('portrait')?.catch(() => {}); } catch { /* לא נתמך */ }
+
+applyLang(); render(); checkTurn();
 store.start().then(r => { if (r === 'code') { phase = 'code'; render(); } else enter(); }).catch(e => { console.error(e); phase = 'error'; render(); });
 if ('serviceWorker' in navigator) {
   // כשמגיעה גרסה חדשה טוענים אותה מיד, אלא אם מישהו באמצע לכתוב

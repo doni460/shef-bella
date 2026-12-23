@@ -97,3 +97,5 @@ form{display:grid;gap:14px}form>label{display:grid;gap:5px;font-weight:600}form 
 .fans.pick label{position:relative;display:grid;justify-items:center;gap:4px;padding:6px 0;font-size:15px;color:var(--soft);cursor:pointer}.fans.pick input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 .fans.pick label:has(:checked){color:var(--ink);font-weight:600}.fans.pick label:has(:checked) .head{filter:none;opacity:1;outline:3px solid var(--gold)}.fans.pick label:has(:focus-visible) .head{outline:3px solid var(--leaf)}
 .fans .head{opacity:.5}
+#turn{display:none}.turned #turn{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;gap:24px;padding:24px max(24px,env(safe-area-inset-left));background:linear-gradient(200deg,var(--rose),var(--peach) 45%,var(--sage));font-size:21px;font-weight:600}
+#turn img{width:120px;flex:none}#turn p{max-width:22ch;text-wrap:balance}
