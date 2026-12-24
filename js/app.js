@@ -174,7 +174,11 @@ const installBox = () => standalone() ? '' : `<section class="panel"><h2>${t('in
 const settings = () => `<section class="panel"><h2>${t('set_user')}</h2><div class="me">${head(me, 'm')}<b>${esc(L(me.name))}</b><button class="btn" data-act="switch">${t('switch_user')}</button></div></section>
   <section class="panel"><h2>${t('my_photo')}</h2><p>${t('my_photo_sub')}</p><label class="btn">${icon('camera')}${t('choose_photo')}<input type="file" accept="image/*" data-profile></label></section>
   ${Object.values(LOCALES).filter(l => l.ready).length > 1 ? `<section class="panel"><h2>${t('lang')}</h2>${chips('lang', getLang(), Object.entries(LOCALES).filter(x => x[1].ready).map(([k, v]) => [k, v.label]))}</section>` : ''}
-  ${installBox()}${store.shared ? '' : `<p class="hint pad">${t('local_only')}</p>`}<p class="hint version">${t('version', { v: VERSION })}</p>`;
+  ${installBox()}${store.shared ? '' : `<p class="hint pad">${t('local_only')}</p>`}<a class="btn text quiet" href="#/trash">${t('trash')}${Object.keys(state.trash).length ? ` (${Object.keys(state.trash).length})` : ''}</a><p class="hint version">${t('version', { v: VERSION })}</p>`;
+function trashPage() {
+  const a = Object.values(state.trash).sort((x, y) => y.deletedAt - x.deletedAt);
+  return `${backBar('#/settings')}<h1 class="ttl">${t('trash')}</h1>${a.length ? `<ul class="courses">${a.map(d => `<li class="t-trash"><div class="tr">${plate(d, 's')}<span><b>${esc(L(d.name))}</b><small>${esc(t('trashed_on', { date: fmtDate(d.deletedAt, { day: 'numeric', month: 'long' }) }))}</small><span class="row"><button class="btn" data-act="restore" data-id="${esc(d.id)}">${t('restore')}</button><button class="btn text danger" data-act="purge" data-id="${esc(d.id)}">${t('purge')}</button></span></span></div></li>`).join('')}</ul>` : `<p class="empty">${t('trash_empty')}</p>`}`;
+}
 let visits = null;
 function statsPage() {
   if (!me.admin) { location.replace('#/home'); return ''; }
@@ -216,8 +220,8 @@ function render() {
   if (r === 'dish') lastDish = id;
   $('#hello').textContent = t('hello', { name: L(me.name) }); $('#ask').textContent = t('friday_q');
   $('#brand').textContent = t('app'); $('#mehead').innerHTML = head(me, 'm'); $('#mehead').setAttribute('aria-label', L(me.name));
-  view.innerHTML = r === 'dishes' ? dishesPage() : r === 'dish' ? dishPage(id) : r === 'edit' ? editPage(id) : r === 'new' ? editPage() : r === 'settings' ? settings() : r === 'stats' ? statsPage() : home();
-  const sec = { dish: 'dishes', edit: 'dishes', new: 'dishes' }[r] || r;
+  view.innerHTML = r === 'dishes' ? dishesPage() : r === 'dish' ? dishPage(id) : r === 'edit' ? editPage(id) : r === 'new' ? editPage() : r === 'settings' ? settings() : r === 'trash' ? trashPage() : r === 'stats' ? statsPage() : home();
+  const sec = { dish: 'dishes', edit: 'dishes', new: 'dishes', trash: 'settings' }[r] || r;
   nav.innerHTML = ['home', 'dishes', ...(me.admin ? ['stats'] : []), 'settings'].map(n => `<a href="#/${n}" ${n === sec ? 'aria-current="page"' : ''}>${icon(n)}<span>${t('nav_' + n)}</span></a>`).join('');
   if (moved) { restoreScroll(r); lastRoute = location.hash; }
   prev = r;
@@ -250,7 +254,9 @@ const actions = {
   redraw(b, el) { const f = el.form; f.dataset.variant = (+f.dataset.variant || 0) + 1; preview(f); },
   lcat(b) { ui.listCat = b.v; render(); }, lwho(b) { ui.listWho = b.v; render(); },
   like(b) { store.setLike(b.id, b.u, !state.dishes[b.id].likes?.includes(b.u)); },
-  del(b) { const n = L(state.dishes[b.id].name); if (confirm(t('del_q', { name: n }))) { location.hash = '#/dishes'; store.deleteDish(b.id); toast(t('deleted')); } },
+  del(b) { const n = L(state.dishes[b.id].name); if (confirm(t('del_q', { name: n }))) { location.hash = '#/dishes'; store.saveDish(b.id, { deletedAt: Date.now() }); toast(t('deleted')); } },
+  restore(b) { const n = L(state.trash[b.id].name); store.saveDish(b.id, { deletedAt: null }); toast(t('restored', { name: n })); },
+  purge(b) { if (confirm(t('purge_q', { name: L(state.trash[b.id].name) }))) { store.deleteDish(b.id); toast(t('purged')); } },
   lang(b) { setLang(b.v); render(); },
   async install() { installEvent.prompt(); await installEvent.userChoice; installEvent = null; render(); }
 };

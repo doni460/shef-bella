@@ -2,7 +2,12 @@
 import { firebaseConfig } from './config.js';
 import { SEED_DISHES } from './data.js';
 
-export const state = { ready: false, dishes: {}, menus: {}, profiles: {} };
+export const state = { ready: false, dishes: {}, trash: {}, menus: {}, profiles: {} };
+// מנה עם deletedAt נמצאת בסל המחזור ולא מופיעה בשום מקום אחר
+const split = all => {
+  const e = Object.entries(all);
+  return { dishes: Object.fromEntries(e.filter(x => !x[1].deletedAt)), trash: Object.fromEntries(e.filter(x => x[1].deletedAt)) };
+};
 const subs = new Set();
 export const subscribe = f => { subs.add(f); return () => subs.delete(f); };
 const emit = () => subs.forEach(f => f());
@@ -15,7 +20,7 @@ function localStore() {
   let db;
   const save = () => {
     try { localStorage.setItem(K, JSON.stringify(db)); } catch (e) { onError(e); }
-    Object.assign(state, { dishes: { ...db.dishes }, menus: { ...db.menus }, profiles: { ...db.profiles } });
+    Object.assign(state, { ...split(db.dishes), menus: { ...db.menus }, profiles: { ...db.profiles } });
     emit();
   };
   return {
@@ -60,7 +65,8 @@ function firebaseStore(cfg) {
     }
     const watch = name => new Promise(res => fb.onSnapshot(fb.collection(db, name), s => {
       const o = {}; s.forEach(x => { o[x.id] = { ...x.data(), id: x.id }; });
-      state[name] = o; res(); if (state.ready) emit();
+      if (name === 'dishes') Object.assign(state, split(o)); else state[name] = o;
+      res(); if (state.ready) emit();
     }, e => { onError(e); res(); }));
     await Promise.all(['dishes', 'menus', 'profiles'].map(watch));
     state.ready = true; emit();
