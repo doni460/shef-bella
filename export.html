@@ -1,0 +1,13 @@
+<!doctype html><html lang="he"><meta charset="utf-8"><title>export</title><body><pre id="m">wait</pre><script type="module">
+// זמני: גיבוי. עובד רק בטלפון שכבר נכנס עם הקוד המשפחתי.
+import { store, state } from './js/store.js';
+const m = document.querySelector('#m');
+try {
+  if (await store.start() !== 'ok') m.textContent = 'NOT_JOINED';
+  else {
+    const photos = {}; for (const d of Object.values(state.dishes)) if (d.photoAt) photos[d.id] = ((await store.getPhoto(d.id)) || '').length;
+    const profiles = Object.fromEntries(Object.entries(state.profiles).map(([k, v]) => [k, (v.photo || '').length]));
+    m.textContent = JSON.stringify({ dishes: state.dishes, menus: state.menus, profiles, photos });
+  }
+} catch (e) { m.textContent = 'ERR ' + e; }
+</script>
