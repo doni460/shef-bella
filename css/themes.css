@@ -10,6 +10,7 @@
 [data-theme=novygod] .welcome::after{content:"";position:absolute;inset:auto 0 0;height:15px;background:url(../img/themes/drift.svg) center bottom/210px 15px repeat-x}
 [data-theme=novygod] .welcome p{color:#8E1B2C;font-weight:600;font-size:15.5px;white-space:nowrap}
 [dir=rtl][data-theme=novygod] .welcome p{text-align:right}
+[dir=ltr][data-theme=novygod] .welcome img{transform:scaleX(-1)}
 [data-theme=novygod] .welcome img{width:122px;margin:0;margin-inline-end:-8px}
 [data-theme=novygod] .r-home .garland{display:block;height:46px;margin:0 -16px -14px;position:relative;z-index:1;background:url(../img/themes/garland.svg) center top/160px 46px repeat-x}
 [data-theme=novygod] .friday{position:relative}

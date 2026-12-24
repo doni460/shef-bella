@@ -102,3 +102,5 @@ form{display:grid;gap:14px}form>label{display:grid;gap:5px;font-weight:600}form 
 .version{text-align:center;padding:14px 0 0;margin:0}
 .quiet{display:flex;color:var(--soft);font-weight:500;font-size:16px;margin-top:6px}.version{padding-top:0}
 .courses .t-trash{background:#fff;box-shadow:var(--lift)}.tr{flex:1;display:flex;align-items:center;gap:14px;padding:12px 0}.tr .plate{filter:grayscale(.6);opacity:.8}.tr .row{margin-top:8px;gap:4px}.tr .btn{min-height:44px;padding:6px 18px}.tr .btn.text{padding-inline:10px}
+form small{font-weight:400;font-size:15px;color:var(--soft)}
+.fans>*{min-width:0;overflow-wrap:anywhere}

@@ -1,10 +1,10 @@
 // בני המשפחה, קטגוריות, והמנות שנטענות בפעם הראשונה.
 export const USERS = [
   { id: 'bella',    name: { he: 'בלה',  ru: 'Белла' },  color: '#B34A66', cook: true },
-  { id: 'roman',    name: { he: 'רומן', ru: 'Роман' },  color: '#3F7F69' },
+  { id: 'roman',    name: { he: 'רומן', ru: 'Рома' },  color: '#3F7F69' },
   { id: 'tomer',    name: { he: 'תומר', ru: 'Томер' },  color: '#4F6DB8' },
   { id: 'michelle', name: { he: 'מישל', ru: 'Мишель' }, color: '#A65A9C' },
-  { id: 'doni',     name: { he: 'דוני', ru: 'Дони' },   color: '#A06A1E', admin: true }
+  { id: 'doni',     name: { he: 'דוני', ru: 'Доня' },   color: '#A06A1E', admin: true }
 ];
 
 // הסדר כאן הוא הסדר בתפריט המלא.
@@ -36,4 +36,4 @@ export const ART = new Set(SEED_DISHES.map(x => x.id));
 export const STATS_FROM = 1798058962258;
 
 // מוצג בהגדרות. בכל עדכון מעלים גם כאן וגם ב-CACHE שבראש sw.js.
-export const VERSION = '0.14';
+export const VERSION = '0.15';

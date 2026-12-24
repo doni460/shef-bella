@@ -1,5 +1,6 @@
 import { USERS, CATEGORIES, ART, STATS_FROM, VERSION } from './data.js';
-import { t, L, list, fmtDate, applyLang, setLang, getLang, LOCALES } from './i18n.js';
+import { translate, lookup, langOf, other } from './translate.js';
+import { t, L, list, fmtDate, applyLang, setLang, useMyLang, getLang, LOCALES } from './i18n.js';
 import { plan, isPlan, drawArt } from './art.js';
 import { THEMES, currentTheme, themeChoice, setThemeChoice, applyTheme, snow } from './themes.js';
 import { store, state, subscribe, setErrorHandler } from './store.js';
@@ -48,7 +49,7 @@ const head = (u, c = '') => {
 
 /* תמונות נטענות רק כשצריך, ונשמרות בזיכרון */
 const photoCache = new Map();
-const artOf = d => isPlan(d.art) ? d.art : plan(L(d.name), d.category, L(d.categoryName));
+const artOf = d => isPlan(d.art) ? d.art : plan(d.name?.he || L(d.name), d.category, d.categoryName?.he || L(d.categoryName));
 const artHTML = a => `<img src="img/dishes/plate.svg" alt=""><img class="art" src="${drawArt(a)}" alt="">`;
 const plate = (d, c = '') => d.photoAt
   ? `<span class="plate real ${c}"><img src="img/dishes/plate.svg" alt=""><img class="food" data-photo="${esc(d.id)}" data-at="${d.photoAt}" alt="${esc(L(d.name))}"></span>`
@@ -143,7 +144,7 @@ function home() {
 }
 function gridHTML() {
   const q = ui.q.trim().toLowerCase();
-  const a = dishes().filter(d => (!ui.listCat || d.category === ui.listCat) && (!ui.listWho || d.likes?.includes(ui.listWho)) && (!q || L(d.name).toLowerCase().includes(q)));
+  const a = dishes().filter(d => (!ui.listCat || d.category === ui.listCat) && (!ui.listWho || d.likes?.includes(ui.listWho)) && (!q || Object.values(d.name || {}).some(n => n?.toLowerCase().includes(q))));
   if (!a.length) return `<p class="empty">${t('no_results')}</p>`;
   return cats().map(c => [c, a.filter(d => d.category === c)]).filter(x => x[1].length).map(([c, ds]) => `<h2 class="cat">${esc(catName(c, true))}</h2><ul class="grid ${tint(c)}">${ds.map(d => `<li><a href="#/dish/${esc(d.id)}">${plate(d, 'g')}<span class="heads">${likes(d).map(u => head(u, 'xs')).join('')}</span><b>${esc(L(d.name))}</b></a></li>`).join('')}</ul>`).join('');
 }
@@ -164,6 +165,7 @@ function editPage(id) {
   if (!d) { location.replace('#/dishes'); return ''; }
   return `${backBar(id ? '#/dish/' + esc(id) : '#/dishes')}<form id="edit" data-id="${esc(id || '')}" novalidate>
   <label>${t('f_name')}<input name="name" dir="auto" maxlength="60" value="${esc(L(d.name))}" autocomplete="off"></label><p class="err" role="alert"></p>
+  <label><span id="otherlabel">${t('f_other_' + other(langOf(L(d.name), getLang())))}</span><input name="other" dir="auto" maxlength="60" value="${esc(d.name?.[other(langOf(L(d.name), getLang()))] || '')}" autocomplete="off"><small id="othernote" role="status">${t('f_other_sub')}</small></label>
   <fieldset><legend>${t('f_cat')}</legend><div class="chips wrap">${cats().map(c => `<label class="chip"><input type="radio" name="category" value="${esc(c)}" ${d.category === c ? 'checked' : ''}><span>${esc(catName(c))}</span></label>`).join('')}<label class="chip add"><input type="radio" name="category" value="+">${icon('plus')}<span>${t('cat_new')}</span></label></div>
   <label class="newcat">${t('cat_new_name')}<input name="newcat" dir="auto" maxlength="24" autocomplete="off" placeholder="${t('cat_new_ph')}"></label><p class="err caterr" role="alert"></p></fieldset>
   ${id ? '' : `<fieldset><legend>${t('who_likes')}</legend><div class="fans pick">${USERS.map(u => `<label><input type="checkbox" name="likes" value="${u.id}">${head(u, 'm')}<span>${esc(L(u.name))}</span></label>`).join('')}</div></fieldset>`}
@@ -173,8 +175,8 @@ function editPage(id) {
 }
 const installBox = () => standalone() ? '' : `<section class="panel"><h2>${t('install')}</h2>${installEvent ? `<button class="btn main" data-act="install">${t('install_btn')}</button>` : `<p>${t(isIOS ? 'install_ios' : 'install_android')}</p>`}</section>`;
 const settings = () => `<section class="panel"><h2>${t('set_user')}</h2><div class="me">${head(me, 'm')}<b>${esc(L(me.name))}</b><button class="btn" data-act="switch">${t('switch_user')}</button></div></section>
-  <section class="panel"><h2>${t('my_photo')}</h2><p>${t('my_photo_sub')}</p><label class="btn">${icon('camera')}${t('choose_photo')}<input type="file" accept="image/*" data-profile></label></section>
   ${Object.values(LOCALES).filter(l => l.ready).length > 1 ? `<section class="panel"><h2>${t('lang')}</h2>${chips('lang', getLang(), Object.entries(LOCALES).filter(x => x[1].ready).map(([k, v]) => [k, v.label]))}</section>` : ''}
+  <section class="panel"><h2>${t('my_photo')}</h2><p>${t('my_photo_sub')}</p><label class="btn">${icon('camera')}${t('choose_photo')}<input type="file" accept="image/*" data-profile></label></section>
   <section class="panel"><h2>${t('theme')}</h2>${chips('theme', themeChoice(), [['auto', t('theme_auto')], ['off', t('theme_off')], ...Object.entries(THEMES).map(([k, v]) => [k, L(v.name)])])}</section>
   ${installBox()}${store.shared ? '' : `<p class="hint pad">${t('local_only')}</p>`}<a class="btn text quiet" href="#/trash">${t('trash')}${Object.keys(state.trash).length ? ` (${Object.keys(state.trash).length})` : ''}</a><p class="hint version">${t('version', { v: VERSION })}</p>`;
 function trashPage() {
@@ -238,12 +240,12 @@ function visit() {
   if (Date.now() - (+localStorage.getItem(k) || 0) < 18e5) return;
   localStorage.setItem(k, Date.now()); store.logVisit(me.id); visits = null;
 }
-function enter() { phase = me ? 'app' : 'who'; render(); visit(); }
+function enter() { phase = me ? 'app' : 'who'; render(); visit(); fillNames(); }
 
 /* ---------- פעולות ---------- */
 const friday = () => iso(nextFriday());
 const actions = {
-  iam(b) { me = user(b.v); localStorage.setItem('me', me.id); location.hash = '#/home'; enter(); },
+  iam(b) { me = user(b.v); localStorage.setItem('me', me.id); useMyLang(); location.hash = '#/home'; enter(); },
   switch() { phase = 'who'; render(); },
   mode(b) { ui.mode = b.v; render(); },
   who(b) { ui.who = b.v; ui.current = null; ui.deck = []; drawMenu(); render(); },
@@ -275,6 +277,43 @@ function preview(f) { const b = $('#artprev', f); if (b) b.innerHTML = artHTML(f
 // במנה קיימת הציור לא משתנה מעצמו, רק כשמבקשים
 const live = e => { const f = e.target.form; if (f?.id === 'edit' && !f.dataset.id && ['name', 'newcat', 'category'].includes(e.target.name)) preview(f); };
 document.addEventListener('input', live);
+
+/* השם בשפה השנייה מתמלא תוך כדי הקלדה, כל עוד לא תיקנו אותו ביד */
+let otherTimer, otherRun = 0;
+document.addEventListener('input', e => {
+  const f = e.target.form; if (f?.id !== 'edit') return;
+  if (e.target.name === 'other') { f.dataset.mine = e.target.value.trim() ? '1' : ''; otherRun++; clearTimeout(otherTimer); return; }
+  if (e.target.name !== 'name') return;
+  const name = e.target.value.trim(), from = langOf(name, getLang()), note = $('#othernote', f), run = ++otherRun;
+  $('#otherlabel', f).textContent = t('f_other_' + other(from));
+  clearTimeout(otherTimer); if (f.dataset.mine) return;
+  f.elements.other.value = lookup(name, from); note.textContent = t('f_other_sub');
+  if (f.elements.other.value || name.length < 3) return;
+  otherTimer = setTimeout(async () => {
+    note.textContent = t('f_other_wait');
+    const s = await translate(name, from);
+    if (run !== otherRun || !f.isConnected) return;
+    f.elements.other.value = s; note.textContent = t(s ? 'f_other_sub' : 'f_other_none');
+  }, 800);
+});
+/* השלמת שמות חסרים, למנות ולקטגוריות, גם אם נוספו בלי אינטרנט או מגרסה ישנה */
+const busy = new Set();
+async function fillNames() {
+  if (phase !== 'app' || !navigator.onLine) return;
+  const tried = JSON.parse(localStorage.getItem('tr-tried') || '{}');
+  for (const d of Object.values(state.dishes)) for (const k of ['name', 'categoryName']) {
+    const o = d[k]; if (!o || (o.he && o.ru)) continue;
+    const from = o.he ? 'he' : 'ru', src = o[from], key = from + src; if (!src) continue;
+    if (busy.has(d.id + k) || Date.now() - (tried[key] || 0) < DAY) continue;
+    busy.add(d.id + k);
+    translate(src, from).then(s => {
+      busy.delete(d.id + k);
+      const now = state.dishes[d.id]?.[k];
+      if (s) { if (now && now[from] === src && !now[other(from)]) store.saveDish(d.id, { [k]: { ...now, [other(from)]: s } }); return; }
+      const m = JSON.parse(localStorage.getItem('tr-tried') || '{}'); m[key] = Date.now(); localStorage.setItem('tr-tried', JSON.stringify(m));
+    });
+  }
+}
 document.addEventListener('input', e => { if (e.target.id === 'q') { ui.q = e.target.value; $('#grid').innerHTML = gridHTML(); fillPhotos(); } });
 document.addEventListener('change', async e => {
   if (e.target.value === '+') { e.target.form.elements.newcat.focus(); return; }
@@ -296,12 +335,13 @@ document.addEventListener('submit', async e => {
     const name = v.name.trim(); if (!name) { err.textContent = t('name_missing'); f.elements.name.focus(); return; }
     err.textContent = ''; let category = v.category, categoryName = CATEGORIES.includes(category) ? null : customCats()[category] || null;
     if (category === '+') {
-      const nc = v.newcat.trim(), same = nc && cats().find(c => [catName(c), catName(c, true)].some(x => x.toLowerCase() === nc.toLowerCase()));
+      const nc = v.newcat.trim(), same = nc && cats().find(c => [catName(c), catName(c, true), ...Object.values(customCats()[c] || {})].some(x => x?.toLowerCase() === nc.toLowerCase()));
       if (!nc) { $('.caterr', f).textContent = t('cat_missing'); f.elements.newcat.focus(); return; }
-      category = same || 'c-' + Date.now().toString(36); categoryName = same ? customCats()[same] || null : { [getLang()]: nc };
+      category = same || 'c-' + Date.now().toString(36); categoryName = same ? customCats()[same] || null : (l => ({ [l]: nc, ...(lookup(nc, l) ? { [other(l)]: lookup(nc, l) } : {}) }))(langOf(nc, getLang()));
     }
     const id = f.dataset.id || 'd' + Date.now().toString(36), old = state.dishes[id];
-    store.saveDish(id, { name: { ...(old?.name || {}), [getLang()]: name }, category, categoryName, notes: v.notes.trim(), ...(old ? (f.dataset.variant ? { art: formPlan(f) } : {}) : { likes: new FormData(f).getAll('likes'), art: formPlan(f), photoAt: null }) });
+    const from = langOf(name, getLang()), second = v.other.trim(), names = { [from]: name, [other(from)]: second || lookup(name, from) || null };
+    store.saveDish(id, { name: names, category, categoryName, notes: v.notes.trim(), ...(old ? (f.dataset.variant ? { art: formPlan(f) } : {}) : { likes: new FormData(f).getAll('likes'), art: formPlan(f), photoAt: null }) });
     toast(t('saved')); location.replace('#/dish/' + id);
   }
 });
@@ -309,7 +349,7 @@ addEventListener('hashchange', render);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (phase === 'app' && route()[0] === 'settings') render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) visit(); });
 // לא לדרוס טופס פתוח כשמגיע עדכון מטלפון אחר
-subscribe(() => { if (phase === 'app' && !['edit', 'new'].includes(route()[0]) && document.activeElement?.id !== 'q') render(); });
+subscribe(() => { fillNames(); if (phase === 'app' && !['edit', 'new'].includes(route()[0]) && document.activeElement?.id !== 'q') render(); });
 
 /* נעילה לאורך. באנדרואיד המותקן הנעילה אמיתית; אייפון לא מאפשר לאתר לנעול, אז מכסים את המסך.
    בודקים את כיוון המכשיר ולא את גודל החלון, כדי שפתיחת מקלדת לא תיחשב סיבוב. */
