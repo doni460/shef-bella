@@ -36,4 +36,4 @@ export const ART = new Set(SEED_DISHES.map(x => x.id));
 export const STATS_FROM = 1798058962258;
 
 // מוצג בהגדרות. בכל עדכון מעלים גם כאן וגם ב-CACHE שבראש sw.js.
-export const VERSION = '0.13';
+export const VERSION = '0.14';

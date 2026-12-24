@@ -1,0 +1,17 @@
+.garland{display:none}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+/* נובי גוד: כחול של ערב מושלג, אדום של דד מורוז, זהב */
+:root[data-theme=novygod]{--cloth:#EDF4FB;--ink:#24304F;--soft:#586585;--line:#D9E5F1;--cherry:#B8283B;--cherry-soft:#FBE4E6;--gold:#D9A441;
+--rose:#D3E6F6;--peach:#E6EFF9;--sage:#C3DCF1;--lilac:#DCE5F8;--butter:#FBEBC8;--mint:#D8ECE4;--sky:#CFE6F6;--lift:0 6px 20px #2d4f7a14,0 1px 3px #2d4f7a1a}
+[data-theme=novygod] .seg{background:#DCE8F4}
+[data-theme=novygod] .t-dessert{--tint:#F8DDE0}
+[data-theme=novygod] .r-home .welcome{margin-top:4px;min-height:124px;padding-block:8px 0;padding-inline:18px 14px;align-items:flex-end;background:linear-gradient(#A9CDEA,#DDECF8 72%)}
+[data-theme=novygod] .welcome>div{align-self:center;padding-bottom:12px;position:relative}
+[data-theme=novygod] .welcome::after{content:"";position:absolute;inset:auto 0 0;height:15px;background:url(../img/themes/drift.svg) center bottom/210px 15px repeat-x}
+[data-theme=novygod] .welcome p{color:#8E1B2C;font-weight:600;font-size:15.5px;white-space:nowrap}
+[dir=rtl][data-theme=novygod] .welcome p{text-align:right}
+[data-theme=novygod] .welcome img{width:122px;margin:0;margin-inline-end:-8px}
+[data-theme=novygod] .r-home .garland{display:block;height:46px;margin:0 -16px -14px;position:relative;z-index:1;background:url(../img/themes/garland.svg) center top/160px 46px repeat-x}
+[data-theme=novygod] .friday{position:relative}
+[data-theme=novygod] .friday h2{padding-inline-end:86px}
+[data-theme=novygod] .friday::before{content:"";position:absolute;top:-12px;inset-inline-end:2px;width:96px;height:66px;background:url(../img/themes/branch.svg) center/contain no-repeat}

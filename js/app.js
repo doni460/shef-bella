@@ -1,6 +1,7 @@
 import { USERS, CATEGORIES, ART, STATS_FROM, VERSION } from './data.js';
 import { t, L, list, fmtDate, applyLang, setLang, getLang, LOCALES } from './i18n.js';
 import { plan, isPlan, drawArt } from './art.js';
+import { THEMES, currentTheme, themeChoice, setThemeChoice, applyTheme, snow } from './themes.js';
 import { store, state, subscribe, setErrorHandler } from './store.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -174,6 +175,7 @@ const installBox = () => standalone() ? '' : `<section class="panel"><h2>${t('in
 const settings = () => `<section class="panel"><h2>${t('set_user')}</h2><div class="me">${head(me, 'm')}<b>${esc(L(me.name))}</b><button class="btn" data-act="switch">${t('switch_user')}</button></div></section>
   <section class="panel"><h2>${t('my_photo')}</h2><p>${t('my_photo_sub')}</p><label class="btn">${icon('camera')}${t('choose_photo')}<input type="file" accept="image/*" data-profile></label></section>
   ${Object.values(LOCALES).filter(l => l.ready).length > 1 ? `<section class="panel"><h2>${t('lang')}</h2>${chips('lang', getLang(), Object.entries(LOCALES).filter(x => x[1].ready).map(([k, v]) => [k, v.label]))}</section>` : ''}
+  <section class="panel"><h2>${t('theme')}</h2>${chips('theme', themeChoice(), [['auto', t('theme_auto')], ['off', t('theme_off')], ...Object.entries(THEMES).map(([k, v]) => [k, L(v.name)])])}</section>
   ${installBox()}${store.shared ? '' : `<p class="hint pad">${t('local_only')}</p>`}<a class="btn text quiet" href="#/trash">${t('trash')}${Object.keys(state.trash).length ? ` (${Object.keys(state.trash).length})` : ''}</a><p class="hint version">${t('version', { v: VERSION })}</p>`;
 function trashPage() {
   const a = Object.values(state.trash).sort((x, y) => y.deletedAt - x.deletedAt);
@@ -210,6 +212,7 @@ function restoreScroll(r) {
 function render() {
   const app = phase === 'app';
   document.body.className = app ? 'app r-' + route()[0] : 'entry';
+  snow(!app || route()[0] === 'home');
   if (!app) {
     nav.innerHTML = '';
     view.innerHTML = phase === 'code' ? codePage() : phase === 'who' ? whoPage() : phase === 'error' ? gate(`<p>${t('load_bad')}</p>`) : gate('');
@@ -218,7 +221,9 @@ function render() {
   const [r, id] = route(), moved = lastRoute !== location.hash;
   if (LISTS.includes(prev)) { scrollAt[prev] = scrollY; if (moved && INNER.includes(r)) origin = prev; }
   if (r === 'dish') lastDish = id;
-  $('#hello').textContent = t('hello', { name: L(me.name) }); $('#ask').textContent = t('friday_q');
+  const th = THEMES[currentTheme()], hero = th?.hero || 'icons/bella.svg';
+  $('#hello').textContent = th?.hello ? th.hello(me) : t('hello', { name: L(me.name) }); $('#hello').dir = 'auto';
+  if ($('#hero').getAttribute('src') !== hero) $('#hero').src = hero; $('#ask').textContent = t('friday_q');
   $('#brand').textContent = t('app'); $('#mehead').innerHTML = head(me, 'm'); $('#mehead').setAttribute('aria-label', L(me.name));
   view.innerHTML = r === 'dishes' ? dishesPage() : r === 'dish' ? dishPage(id) : r === 'edit' ? editPage(id) : r === 'new' ? editPage() : r === 'settings' ? settings() : r === 'trash' ? trashPage() : r === 'stats' ? statsPage() : home();
   const sec = { dish: 'dishes', edit: 'dishes', new: 'dishes', trash: 'settings' }[r] || r;
@@ -257,6 +262,7 @@ const actions = {
   del(b) { const n = L(state.dishes[b.id].name); if (confirm(t('del_q', { name: n }))) { location.hash = '#/dishes'; store.saveDish(b.id, { deletedAt: Date.now() }); toast(t('deleted')); } },
   restore(b) { const n = L(state.trash[b.id].name); store.saveDish(b.id, { deletedAt: null }); toast(t('restored', { name: n })); },
   purge(b) { if (confirm(t('purge_q', { name: L(state.trash[b.id].name) }))) { store.deleteDish(b.id); toast(t('purged')); } },
+  theme(b) { setThemeChoice(b.v); render(); },
   lang(b) { setLang(b.v); render(); },
   async install() { installEvent.prompt(); await installEvent.userChoice; installEvent = null; render(); }
 };
@@ -322,7 +328,10 @@ addEventListener('scroll', () => { if (!turned && !sideways()) uprightY = scroll
 addEventListener('resize', checkTurn);
 try { screen.orientation?.lock?.('portrait')?.catch(() => {}); } catch { /* לא נתמך */ }
 
-applyLang(); render(); checkTurn();
+// חג יכול להתחיל או להיגמר כשהאפליקציה פתוחה ברקע
+document.addEventListener('visibilitychange', () => { if (document.hidden) return snow(false); const was = document.documentElement.dataset.theme || ''; applyTheme(); if (was !== currentTheme() && !['edit', 'new'].includes(route()[0])) render(); else snow(document.body.matches('.entry,.r-home')); });
+
+applyLang(); applyTheme(); render(); checkTurn();
 store.start().then(r => { if (r === 'code') { phase = 'code'; render(); } else enter(); }).catch(e => { console.error(e); phase = 'error'; render(); });
 if ('serviceWorker' in navigator) {
   // כשמגיעה גרסה חדשה טוענים אותה מיד, אלא אם מישהו באמצע לכתוב
